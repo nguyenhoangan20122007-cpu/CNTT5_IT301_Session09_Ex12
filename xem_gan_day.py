@@ -14,14 +14,16 @@ class RecentlyViewed:
 
     def view(self, product):
         """Ghi nhận khách vừa xem product (mã đã bỏ khoảng trắng hai đầu và đổi sang chữ in hoa)."""
-        code = product.strip().upper()
-        if not code:
+        normalized = product.strip().upper()
+        if not normalized:
             return
+
         try:
-            self._items.remove(code)
+            self._items.remove(normalized)
         except ValueError:
             pass
-        self._items.appendleft(code)
+        # Append-left makes automatic maxlen eviction remove the oldest item on the right.
+        self._items.appendleft(normalized)
 
     def items(self):
         """List mã sản phẩm, mới nhất trước."""
@@ -31,12 +33,9 @@ class RecentlyViewed:
         """Đổi giới hạn; giới hạn nhỏ hơn thì chỉ giữ các sản phẩm mới nhất."""
         if type(limit) is not int or limit < 1:
             raise ValueError("Giới hạn phải là số nguyên dương")
-        updated = deque(maxlen=limit)
-        for index, code in enumerate(self._items):
-            if index == limit:
-                break
-            updated.append(code)
-        self._items = updated
+
+        # deque.maxlen is fixed, so rebuild it while preserving newest-first order.
+        self._items = deque(list(self._items)[:limit], maxlen=limit)
 
     def clear(self):
         """Xóa toàn bộ lịch sử xem."""
